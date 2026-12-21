@@ -1,0 +1,94 @@
+# Altissimo - Google Developer Connect (Terraform Module)
+
+Creates a [Developer Connect](https://cloud.google.com/developer-connect/docs/overview)
+connection to a GitHub user or organization, and a Git repository link for each
+repository you list. Cloud Build triggers use those links through
+`developer_connect_event_config`. Firebase App Hosting uses them too.
+
+This module replaces
+[`altissimo-hq/terraform-google-cloudbuildv2-connection`](https://github.com/altissimo-hq/terraform-google-cloudbuildv2-connection)
+for new Cloud Build setups.
+
+## Before the first apply
+
+After two one-time steps, everything else is Terraform: no console clicks, and
+Google doesn't create a token secret of its own in your project.
+
+1. **Install the Developer Connect GitHub App on the GitHub account or
+   organization** that owns the repositories. This is the only browser step,
+   and it's needed once per GitHub account or org, not once per project. It is
+   a different app from the Cloud Build GitHub App that
+   `cloudbuildv2-connection` uses, so an existing Cloud Build installation
+   doesn't count.
+   - If it isn't installed yet, apply without `github_app_installation_id`. The
+     connection waits at `PENDING_INSTALL_APP`, and the `installation_state`
+     output carries an `action_uri`. Open that link, install the app on the
+     account or org, and grant it access to the repositories.
+   - Its installation ID is the number at the end of the app's settings page:
+     `https://github.com/settings/installations/<id>` for a user account, or
+     `https://github.com/organizations/<org>/settings/installations/<id>` for
+     an organization. Set it as `github_app_installation_id` and apply again.
+2. **Put a GitHub token in Secret Manager.** Use a classic personal access
+   token for an account with admin access to the repositories. Fine-grained
+   tokens aren't supported. A token with `repo`, `user` and `read:org` is
+   tested with this module. Google's Cloud Build docs list `repo` and
+   `read:user`, plus `read:org` when the app is installed on an organization,
+   as the minimum.
+   - With `create_secret = true` the module creates the secret, named
+     `oauth_token_secret`, and grants the service agent access to it. Add the
+     token as a secret version yourself, out of band, so it never enters
+     Terraform state.
+   - To use an existing secret, leave `create_secret = false`, set
+     `oauth_token_secret` and, if it lives in another project,
+     `secret_project`. Grant `roles/secretmanager.secretAccessor` on it to the
+     Developer Connect service agent yourself. Its email is
+     `service-<project number>@gcp-sa-devconnect.iam.gserviceaccount.com`, and
+     the `service_agent_email` output returns it.
+
+The connection is ready when `installation_state.stage` is `COMPLETE`.
+
+If the project's IAM policy is authoritative, as with `altissimo-hq/project`'s
+`iam_policy`, list the service agent under `roles/developerconnect.serviceAgent`.
+Otherwise the next apply removes the role.
+
+## Using it with Cloud Build
+
+```hcl
+module "developer_connect" {
+  source  = "altissimo-hq/developer-connect/google"
+  version = "~> 2.0"
+
+  project                    = "my-project"
+  region                     = "us-central1"
+  github_login               = "my-org"
+  github_app_installation_id = 12345678
+
+  oauth_token_secret = "github-token"
+
+  repositories = ["my-repo"]
+}
+
+resource "google_cloudbuild_trigger" "deploy" {
+  project         = "my-project"
+  location        = "us-central1"
+  name            = "deploy"
+  service_account = google_service_account.cloudbuild.id
+  filename        = "cloudbuild.yaml"
+
+  developer_connect_event_config {
+    git_repository_link = module.developer_connect.repository_ids["my-repo"]
+    push {
+      branch = "^main$"
+    }
+  }
+}
+```
+
+A trigger that runs as its own service account needs
+`roles/developerconnect.readTokenAccessor` on the project, so that the build
+can fetch the source through the repository link.
+
+## Firebase App Hosting
+
+`github_app` defaults to `DEVELOPER_CONNECT`. For Firebase App Hosting, set
+`github_app = "FIREBASE"` and use the Firebase app's installation ID.

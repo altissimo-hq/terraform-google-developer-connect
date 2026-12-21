@@ -1,6 +1,5 @@
 # Create a Developer Connect Connection to GitHub using a Token from Secret Manager
 resource "google_developer_connect_connection" "github" {
-  provider      = google-beta
   project       = var.project
   location      = local.region
   connection_id = var.connection_id
@@ -13,6 +12,13 @@ resource "google_developer_connect_connection" "github" {
       oauth_token_secret_version = local.oauth_token_secret_version
     }
   }
+
+  # The secret is referenced by name, so Terraform can't see that the
+  # connection needs the service agent and its access to the secret first.
+  depends_on = [
+    google_project_service_identity.developer_connect,
+    google_secret_manager_secret_iam_member.developer_connect_github_auth_token,
+  ]
 }
 
 # Retrieve the Service Identity for the Developer Connect service agent (P4SA)

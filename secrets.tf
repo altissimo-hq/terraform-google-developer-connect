@@ -25,10 +25,3 @@ resource "google_secret_manager_secret_iam_member" "developer_connect_github_aut
   role      = "roles/secretmanager.secretAccessor"
   member    = google_project_service_identity.developer_connect.member
 }
-
-# Retrieve the value of the Secret Manager Secret Version
-data "google_secret_manager_secret_version" "github_auth_token" {
-  count   = var.create_secret ? 1 : 0
-  project = local.secret_project
-  secret  = google_secret_manager_secret.github_auth_token[0].secret_id
-}

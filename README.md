@@ -1,17 +1,112 @@
 <!-- BEGIN_TF_DOCS -->
+# Altissimo - Google Developer Connect (Terraform Module)
+
+Creates a [Developer Connect](https://cloud.google.com/developer-connect/docs/overview)
+connection to a GitHub user or organization, and a Git repository link for each
+repository you list. Cloud Build triggers use those links through
+`developer_connect_event_config`. Firebase App Hosting uses them too.
+
+This module replaces
+[`altissimo-hq/terraform-google-cloudbuildv2-connection`](https://github.com/altissimo-hq/terraform-google-cloudbuildv2-connection)
+for new Cloud Build setups.
+
+## Before the first apply
+
+After two one-time steps, everything else is Terraform: no console clicks, and
+Google doesn't create a token secret of its own in your project.
+
+1. **Install the Developer Connect GitHub App on the GitHub account or
+   organization** that owns the repositories. This is the only browser step,
+   and it's needed once per GitHub account or org, not once per project. It is
+   a different app from the Cloud Build GitHub App that
+   `cloudbuildv2-connection` uses, so an existing Cloud Build installation
+   doesn't count.
+   - If it isn't installed yet, apply without `github_app_installation_id`. The
+     connection waits at `PENDING_INSTALL_APP`, and the `installation_state`
+     output carries an `action_uri`. Open that link, install the app on the
+     account or org, and grant it access to the repositories.
+   - Its installation ID is the number at the end of the app's settings page:
+     `https://github.com/settings/installations/<id>` for a user account, or
+     `https://github.com/organizations/<org>/settings/installations/<id>` for
+     an organization. Set it as `github_app_installation_id` and apply again.
+2. **Put a GitHub token in Secret Manager.** Use a classic personal access
+   token for an account with admin access to the repositories. Fine-grained
+   tokens aren't supported. A token with `repo`, `user` and `read:org` is
+   tested with this module. Google's Cloud Build docs list `repo` and
+   `read:user`, plus `read:org` when the app is installed on an organization,
+   as the minimum.
+   - With `create_secret = true` the module creates the secret, named
+     `oauth_token_secret`, and grants the service agent access to it. Add the
+     token as a secret version yourself, out of band, so it never enters
+     Terraform state.
+   - To use an existing secret, leave `create_secret = false`, set
+     `oauth_token_secret` and, if it lives in another project,
+     `secret_project`. Grant `roles/secretmanager.secretAccessor` on it to the
+     Developer Connect service agent yourself. Its email is
+     `service-<project number>@gcp-sa-devconnect.iam.gserviceaccount.com`, and
+     the `service_agent_email` output returns it.
+
+The connection is ready when `installation_state.stage` is `COMPLETE`.
+
+If the project's IAM policy is authoritative, as with `altissimo-hq/project`'s
+`iam_policy`, list the service agent under `roles/developerconnect.serviceAgent`.
+Otherwise the next apply removes the role.
+
+## Using it with Cloud Build
+
+```hcl
+module "developer_connect" {
+  source  = "altissimo-hq/developer-connect/google"
+  version = "~> 2.0"
+
+  project                    = "my-project"
+  region                     = "us-central1"
+  github_login               = "my-org"
+  github_app_installation_id = 12345678
+
+  oauth_token_secret = "github-token"
+
+  repositories = ["my-repo"]
+}
+
+resource "google_cloudbuild_trigger" "deploy" {
+  project         = "my-project"
+  location        = "us-central1"
+  name            = "deploy"
+  service_account = google_service_account.cloudbuild.id
+  filename        = "cloudbuild.yaml"
+
+  developer_connect_event_config {
+    git_repository_link = module.developer_connect.repository_ids["my-repo"]
+    push {
+      branch = "^main$"
+    }
+  }
+}
+```
+
+A trigger that runs as its own service account needs
+`roles/developerconnect.readTokenAccessor` on the project, so that the build
+can fetch the source through the repository link.
+
+## Firebase App Hosting
+
+`github_app` defaults to `DEVELOPER_CONNECT`. For Firebase App Hosting, set
+`github_app = "FIREBASE"` and use the Firebase app's installation ID.
+
 ## Requirements
 
 | Name | Version |
 | ---- | ------- |
-| <a name="requirement_google"></a> [google](#requirement\_google) | >= 6.4.0 |
-| <a name="requirement_google-beta"></a> [google-beta](#requirement\_google-beta) | >= 6.4.0 |
+| <a name="requirement_google"></a> [google](#requirement\_google) | >= 6.16.0 |
+| <a name="requirement_google-beta"></a> [google-beta](#requirement\_google-beta) | >= 6.16.0 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_google"></a> [google](#provider\_google) | >= 6.4.0 |
-| <a name="provider_google-beta"></a> [google-beta](#provider\_google-beta) | >= 6.4.0 |
+| <a name="provider_google"></a> [google](#provider\_google) | >= 6.16.0 |
+| <a name="provider_google-beta"></a> [google-beta](#provider\_google-beta) | >= 6.16.0 |
 
 ## Modules
 
@@ -21,13 +116,12 @@ No modules.
 
 | Name | Type |
 | ---- | ---- |
-| [google-beta_google_developer_connect_connection.github](https://registry.terraform.io/providers/hashicorp/google-beta/latest/docs/resources/google_developer_connect_connection) | resource |
-| [google-beta_google_developer_connect_git_repository_link.repositories](https://registry.terraform.io/providers/hashicorp/google-beta/latest/docs/resources/google_developer_connect_git_repository_link) | resource |
 | [google-beta_google_project_service_identity.developer_connect](https://registry.terraform.io/providers/hashicorp/google-beta/latest/docs/resources/google_project_service_identity) | resource |
+| [google_developer_connect_connection.github](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/developer_connect_connection) | resource |
+| [google_developer_connect_git_repository_link.repositories](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/developer_connect_git_repository_link) | resource |
 | [google_secret_manager_secret.github_auth_token](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret) | resource |
 | [google_secret_manager_secret_iam_member.developer_connect_github_auth_token](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/secret_manager_secret_iam_member) | resource |
 | [google_client_config.current](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/client_config) | data source |
-| [google_secret_manager_secret_version.github_auth_token](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/secret_manager_secret_version) | data source |
 
 ## Inputs
 
@@ -37,8 +131,8 @@ No modules.
 | <a name="input_project"></a> [project](#input\_project) | Google Project ID in which to create the Developer Connect resources | `string` | n/a | yes |
 | <a name="input_connection_id"></a> [connection\_id](#input\_connection\_id) | Connection ID for the Developer Connect connection | `string` | `"github"` | no |
 | <a name="input_create_secret"></a> [create\_secret](#input\_create\_secret) | Whether to create the GitHub OAuth Token Secret | `bool` | `false` | no |
-| <a name="input_github_app"></a> [github\_app](#input\_github\_app) | The GitHub App integration type. Common values include DEVELOPER\_CONNECT or FIREBASE. | `string` | `"FIREBASE"` | no |
-| <a name="input_github_app_installation_id"></a> [github\_app\_installation\_id](#input\_github\_app\_installation\_id) | Installation ID for the GitHub App. Required if github\_app is DEVELOPER\_CONNECT. | `number` | `null` | no |
+| <a name="input_github_app"></a> [github\_app](#input\_github\_app) | The GitHub App the connection uses: DEVELOPER\_CONNECT for Cloud Build and other Developer Connect consumers, FIREBASE for Firebase App Hosting. | `string` | `"DEVELOPER_CONNECT"` | no |
+| <a name="input_github_app_installation_id"></a> [github\_app\_installation\_id](#input\_github\_app\_installation\_id) | Installation ID of the GitHub App on the github\_login account. Without it the connection waits at PENDING\_INSTALL\_APP for a browser step (see installation\_state). | `number` | `null` | no |
 | <a name="input_oauth_token_secret"></a> [oauth\_token\_secret](#input\_oauth\_token\_secret) | Name of the GitHub OAuth Token Secret | `string` | `"github-token"` | no |
 | <a name="input_oauth_token_secret_version"></a> [oauth\_token\_secret\_version](#input\_oauth\_token\_secret\_version) | Secret Version ID of the GitHub OAuth Token | `string` | `"latest"` | no |
 | <a name="input_region"></a> [region](#input\_region) | Region of the Developer Connect Connection to GitHub | `string` | `""` | no |
@@ -49,8 +143,12 @@ No modules.
 
 | Name | Description |
 | ---- | ----------- |
+| <a name="output_connection_id"></a> [connection\_id](#output\_connection\_id) | Developer Connect connection ID |
+| <a name="output_connection_name"></a> [connection\_name](#output\_connection\_name) | Full resource name of the Developer Connect connection |
+| <a name="output_installation_state"></a> [installation\_state](#output\_installation\_state) | Connection installation state: stage (COMPLETE, PENDING\_INSTALL\_APP, PENDING\_USER\_OAUTH), message and action\_uri |
 | <a name="output_oauth_token_secret_version"></a> [oauth\_token\_secret\_version](#output\_oauth\_token\_secret\_version) | Secret Version ID of the GitHub OAuth Token |
 | <a name="output_repository_ids"></a> [repository\_ids](#output\_repository\_ids) | Map of Developer Connect Git Repository Links |
+| <a name="output_service_agent_email"></a> [service\_agent\_email](#output\_service\_agent\_email) | Email of the Developer Connect service agent, which needs secretAccessor on the token secret |
 
 ## Terraform Docs
 To Manually Generate Terraform Documentation for this Module, run the following command from the root of the Module's Repository:

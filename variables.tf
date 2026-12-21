@@ -5,13 +5,18 @@ variable "create_secret" {
 }
 
 variable "github_app" {
-  description = "The GitHub App integration type. Common values include DEVELOPER_CONNECT or FIREBASE."
+  description = "The GitHub App the connection uses: DEVELOPER_CONNECT for Cloud Build and other Developer Connect consumers, FIREBASE for Firebase App Hosting."
   type        = string
-  default     = "FIREBASE"
+  default     = "DEVELOPER_CONNECT"
+
+  validation {
+    condition     = contains(["DEVELOPER_CONNECT", "FIREBASE"], var.github_app)
+    error_message = "github_app must be DEVELOPER_CONNECT or FIREBASE."
+  }
 }
 
 variable "github_app_installation_id" {
-  description = "Installation ID for the GitHub App. Required if github_app is DEVELOPER_CONNECT."
+  description = "Installation ID of the GitHub App on the github_login account. Without it the connection waits at PENDING_INSTALL_APP for a browser step (see installation_state)."
   type        = number
   default     = null
 }
