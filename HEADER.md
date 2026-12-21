@@ -30,8 +30,10 @@ Google doesn't create a token secret of its own in your project.
      an organization. Set it as `github_app_installation_id` and apply again.
 2. **Put a GitHub token in Secret Manager.** Use a classic personal access
    token for an account with admin access to the repositories. Fine-grained
-   tokens aren't supported. Google documents the scopes `repo` and
-   `read:user`, plus `read:org` when the app is installed on an organization.
+   tokens aren't supported. A token with `repo`, `user` and `read:org` is
+   tested with this module. Google's Cloud Build docs list `repo` and
+   `read:user`, plus `read:org` when the app is installed on an organization,
+   as the minimum.
    - With `create_secret = true` the module creates the secret, named
      `oauth_token_secret`, and grants the service agent access to it. Add the
      token as a secret version yourself, out of band, so it never enters
