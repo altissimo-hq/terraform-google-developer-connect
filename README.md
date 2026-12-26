@@ -10,6 +10,9 @@ This module replaces
 [`altissimo-hq/terraform-google-cloudbuildv2-connection`](https://github.com/altissimo-hq/terraform-google-cloudbuildv2-connection)
 for new Cloud Build setups.
 
+Published on the Terraform Registry as
+[`altissimo-hq/developer-connect/google`](https://registry.terraform.io/modules/altissimo-hq/developer-connect/google).
+
 ## Before the first apply
 
 After two one-time steps, everything else is Terraform: no console clicks, and
@@ -35,6 +38,10 @@ Google doesn't create a token secret of its own in your project.
    tested with this module. Google's Cloud Build docs list `repo` and
    `read:user`, plus `read:org` when the app is installed on an organization,
    as the minimum.
+   - **Use a dedicated machine user** if you can. The connection acts as
+     whoever owns the token, so if that person leaves the organization, loses
+     admin access or revokes the token, every connection using it stops
+     working.
    - With `create_secret = true` the module creates the secret, named
      `oauth_token_secret`, and grants the service agent access to it. Add the
      token as a secret version yourself, out of band, so it never enters
@@ -98,6 +105,7 @@ can fetch the source through the repository link.
 
 | Name | Version |
 | ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.3 |
 | <a name="requirement_google"></a> [google](#requirement\_google) | >= 6.16.0 |
 | <a name="requirement_google-beta"></a> [google-beta](#requirement\_google-beta) | >= 6.16.0 |
 
@@ -135,8 +143,8 @@ No modules.
 | <a name="input_github_app_installation_id"></a> [github\_app\_installation\_id](#input\_github\_app\_installation\_id) | Installation ID of the GitHub App on the github\_login account. Without it the connection waits at PENDING\_INSTALL\_APP for a browser step (see installation\_state). | `number` | `null` | no |
 | <a name="input_oauth_token_secret"></a> [oauth\_token\_secret](#input\_oauth\_token\_secret) | Name of the GitHub OAuth Token Secret | `string` | `"github-token"` | no |
 | <a name="input_oauth_token_secret_version"></a> [oauth\_token\_secret\_version](#input\_oauth\_token\_secret\_version) | Secret Version ID of the GitHub OAuth Token | `string` | `"latest"` | no |
-| <a name="input_region"></a> [region](#input\_region) | Region of the Developer Connect Connection to GitHub | `string` | `""` | no |
-| <a name="input_repositories"></a> [repositories](#input\_repositories) | List of GitHub repositories to create Developer Connect Git Repository Links for | `list(string)` | `[]` | no |
+| <a name="input_region"></a> [region](#input\_region) | Region of the Developer Connect connection (e.g. us-central1). Defaults to the google provider's region; one of the two must be set. | `string` | `null` | no |
+| <a name="input_repositories"></a> [repositories](#input\_repositories) | Names of the GitHub repositories to link, all owned by github\_login (e.g. my-repo for github.com/<github\_login>/my-repo) | `list(string)` | `[]` | no |
 | <a name="input_secret_project"></a> [secret\_project](#input\_secret\_project) | Google Project ID in which the GitHub OAuth Token Secret is stored | `string` | `null` | no |
 
 ## Outputs
@@ -149,13 +157,6 @@ No modules.
 | <a name="output_oauth_token_secret_version"></a> [oauth\_token\_secret\_version](#output\_oauth\_token\_secret\_version) | Secret Version ID of the GitHub OAuth Token |
 | <a name="output_repository_ids"></a> [repository\_ids](#output\_repository\_ids) | Map of Developer Connect Git Repository Links |
 | <a name="output_service_agent_email"></a> [service\_agent\_email](#output\_service\_agent\_email) | Email of the Developer Connect service agent, which needs secretAccessor on the token secret |
-
-## Terraform Docs
-To Manually Generate Terraform Documentation for this Module, run the following command from the root of the Module's Repository:
-
-```
-docker run --rm --volume "$(pwd):/terraform-docs" -u $(id -u) quay.io/terraform-docs/terraform-docs:latest --output-file README.md --output-mode inject /terraform-docs
-```
 <!-- END_TF_DOCS -->
 
 ## Using this module with an AI agent

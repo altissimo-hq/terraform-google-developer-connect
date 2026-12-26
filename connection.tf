@@ -13,6 +13,13 @@ resource "google_developer_connect_connection" "github" {
     }
   }
 
+  lifecycle {
+    precondition {
+      condition     = local.region != null
+      error_message = "Set region, or a region on the google provider: Developer Connect connections are regional."
+    }
+  }
+
   # The secret is referenced by name, so Terraform can't see that the
   # connection needs the service agent and its access to the secret first.
   depends_on = [
