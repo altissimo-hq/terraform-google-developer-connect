@@ -50,13 +50,13 @@ variable "project" {
 }
 
 variable "region" {
-  description = "Region of the Developer Connect Connection to GitHub"
+  description = "Region of the Developer Connect connection (e.g. us-central1). Defaults to the google provider's region; one of the two must be set."
   type        = string
-  default     = ""
+  default     = null
 }
 
 variable "repositories" {
-  description = "List of GitHub repositories to create Developer Connect Git Repository Links for"
+  description = "Names of the GitHub repositories to link, all owned by github_login (e.g. my-repo for github.com/<github_login>/my-repo)"
   type        = list(string)
   default     = []
 }

@@ -9,6 +9,9 @@ This module replaces
 [`altissimo-hq/terraform-google-cloudbuildv2-connection`](https://github.com/altissimo-hq/terraform-google-cloudbuildv2-connection)
 for new Cloud Build setups.
 
+Published on the Terraform Registry as
+[`altissimo-hq/developer-connect/google`](https://registry.terraform.io/modules/altissimo-hq/developer-connect/google).
+
 ## Before the first apply
 
 After two one-time steps, everything else is Terraform: no console clicks, and
@@ -34,6 +37,10 @@ Google doesn't create a token secret of its own in your project.
    tested with this module. Google's Cloud Build docs list `repo` and
    `read:user`, plus `read:org` when the app is installed on an organization,
    as the minimum.
+   - **Use a dedicated machine user** if you can. The connection acts as
+     whoever owns the token, so if that person leaves the organization, loses
+     admin access or revokes the token, every connection using it stops
+     working.
    - With `create_secret = true` the module creates the secret, named
      `oauth_token_secret`, and grants the service agent access to it. Add the
      token as a secret version yourself, out of band, so it never enters
