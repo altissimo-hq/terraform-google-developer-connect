@@ -5,9 +5,12 @@ connection to a GitHub user or organization, and a Git repository link for each
 repository you list. Cloud Build triggers use those links through
 `developer_connect_event_config`. Firebase App Hosting uses them too.
 
-This module replaces
+Google supports both Developer Connect and Cloud Build repositories (2nd gen);
+only 1st gen is legacy. This module is what Altissimo uses for new setups and
+is required for Firebase App Hosting. If you need manual, Pub/Sub or webhook
+triggers on a connected repository, use
 [`altissimo-hq/terraform-google-cloudbuildv2-connection`](https://github.com/altissimo-hq/terraform-google-cloudbuildv2-connection)
-for new Cloud Build setups.
+instead; both modules connect GitHub only and both are maintained.
 
 Published on the Terraform Registry as
 [`altissimo-hq/developer-connect/google`](https://registry.terraform.io/modules/altissimo-hq/developer-connect/google).
