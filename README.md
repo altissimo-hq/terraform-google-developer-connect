@@ -6,9 +6,12 @@ connection to a GitHub user or organization, and a Git repository link for each
 repository you list. Cloud Build triggers use those links through
 `developer_connect_event_config`. Firebase App Hosting uses them too.
 
-This module replaces
+Google supports both Developer Connect and Cloud Build repositories (2nd gen);
+only 1st gen is legacy. This module is what Altissimo uses for new setups and
+is required for Firebase App Hosting. If you need manual, Pub/Sub or webhook
+triggers on a connected repository, use
 [`altissimo-hq/terraform-google-cloudbuildv2-connection`](https://github.com/altissimo-hq/terraform-google-cloudbuildv2-connection)
-for new Cloud Build setups.
+instead; both modules connect GitHub only and both are maintained.
 
 Published on the Terraform Registry as
 [`altissimo-hq/developer-connect/google`](https://registry.terraform.io/modules/altissimo-hq/developer-connect/google).
@@ -145,6 +148,7 @@ No modules.
 | <a name="input_oauth_token_secret_version"></a> [oauth\_token\_secret\_version](#input\_oauth\_token\_secret\_version) | Secret Version ID of the GitHub OAuth Token | `string` | `"latest"` | no |
 | <a name="input_region"></a> [region](#input\_region) | Region of the Developer Connect connection (e.g. us-central1). Defaults to the google provider's region; one of the two must be set. | `string` | `null` | no |
 | <a name="input_repositories"></a> [repositories](#input\_repositories) | Names of the GitHub repositories to link, all owned by github\_login (e.g. my-repo for github.com/<github\_login>/my-repo) | `list(string)` | `[]` | no |
+| <a name="input_secret_labels"></a> [secret\_labels](#input\_secret\_labels) | Optional labels to merge onto the Secret Manager secret created when create\_secret is true (overrides the module's default labels on matching keys) | `map(string)` | `{}` | no |
 | <a name="input_secret_project"></a> [secret\_project](#input\_secret\_project) | Google Project ID in which the GitHub OAuth Token Secret is stored | `string` | `null` | no |
 
 ## Outputs
